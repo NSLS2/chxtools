@@ -22,7 +22,7 @@ from typing import Any, Literal, TypeAlias
 
 from pydantic import BaseModel
 
-from ..protocols import BlueskyRun
+from ..protocols import NSLS2MetaData, RunMetaData
 
 ProjectedModels: TypeAlias = (
     BaseModel
@@ -32,7 +32,11 @@ ProjectedModels: TypeAlias = (
     | Mapping[str, BaseModel | None]
     | None
 )
-TriggerFn: TypeAlias = Callable[[Mapping[str, Any]], ProjectedModels]
+TriggerFn: TypeAlias = Callable[[BaseModel | Mapping[str, Any]], ProjectedModels]
+
+
+class _BlueskyPreRun(NSLS2MetaData, RunMetaData):
+    ...
 
 
 class _TriggerMap(dict[str, TriggerFn]):
@@ -64,22 +68,30 @@ class MDProjector:
 
     def __init__(
         self,
-        run_schema: type[BaseModel] = BlueskyRun,
+        run_schema: type[BaseModel] = _BlueskyPreRun,
         triggers: Mapping[str, TriggerFn] | None = None,
+        validating: bool = False,
     ) -> None:
         allowed_fields = set(run_schema.model_fields) | {
             f.alias for f in run_schema.model_fields.values() if f.alias
         }
         self.triggers = _TriggerMap(allowed_fields)
+        self.schema = run_schema
+        self.validating = validating
         if triggers:
             for field, callback in triggers.items():
                 self.triggers[field] = callback
 
     def __call__(self, md: Mapping[str, Any]) -> dict[str, BaseModel | None]:
         """Execute matching field triggers on ``md`` and return projected common models."""
+        try:
+            data = self.schema.model_validate(md)
+        except Exception as e:
+            raise RuntimeError("Bluesky metadata is not of expected syntax for CHX runs") from e
+
         commons: dict[str, BaseModel | None] = {}
-        for field in self.triggers.keys() & md.keys():
-            match result := self.triggers[field](md):
+        for field in self.triggers.keys() & dict(data).keys():
+            match result := self.triggers[field](data if self.validating else md):
                 case None:
                     continue
                 case BaseModel():

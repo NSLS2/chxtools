@@ -41,6 +41,7 @@ dependencies = [
   "pyepics",
   "databroker",
   "matplotlib",
+  "pydantic>2",
   "pymongo",
   "scikit-beam",
   "scikit-image",

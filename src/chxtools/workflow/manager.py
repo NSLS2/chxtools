@@ -5,8 +5,10 @@ RunEngine metadata normalizer for registering, validating, and injecting workflo
 Provides ``WorkflowManager`` for managing per-run workflow configurations across
 ``once``, ``greedy``, ``strict``, and shared ``common`` slots, resolving shared models
 and workflow dependencies before attaching serialized payloads to ``md["workflows"]``.
+
 """
 
+from collections import UserDict
 from collections.abc import Callable, Mapping
 from typing import Any, TypeAlias
 
@@ -15,10 +17,10 @@ from pydantic import BaseModel
 from .projection import MDProjector
 from .workflow import Workflow
 
-WorkflowKey: TypeAlias = Workflow | type[BaseModel] | str
+WorkflowKey: TypeAlias = Workflow | type[BaseModel] | BaseModel | str
 
 
-class _WorkflowSlot(dict[str, BaseModel]):
+class _WorkflowSlot(UserDict[str, BaseModel]):
     """Multi-modal dictionary normalizing workflow/model keys to names and validating payloads."""
 
     def __init__(self, registry: dict[str, Any]) -> None:
@@ -28,16 +30,20 @@ class _WorkflowSlot(dict[str, BaseModel]):
     def _key(self, key: WorkflowKey) -> str:
         if isinstance(key, str):
             return key
+        if isinstance(key, BaseModel):
+            return key.__name__.removesuffix("_SCHEMA")
         self._registry[key.__name__] = key
         return key.__name__
 
     def __getitem__(self, key: WorkflowKey) -> BaseModel:
         return super().__getitem__(self._key(key))
 
-    def __setitem__(self, key: Workflow | type[BaseModel], value: Any) -> None:  # type: ignore[override]
+    def __setitem__(self, key: Workflow | type[BaseModel] | BaseModel, value: Any) -> None:  # type: ignore[override]
         if isinstance(key, str):
             raise KeyError("for validation purposes workflow registration using bare strings is prohibited")
+
         name = self._key(key)
+        value = key if isinstance(key, BaseModel) else value
         schema = key.schema if isinstance(key, Workflow) else key
         match value:
             case None | False:
@@ -45,7 +51,7 @@ class _WorkflowSlot(dict[str, BaseModel]):
             case BaseModel():
                 super().__setitem__(name, value)
             case True:
-                super().__setitem__(name, schema())
+                super().__setitem__(name, schema())  # pyright: ignore[reportCallIssue]
             case _:
                 super().__setitem__(name, schema.model_validate(value))
 
@@ -66,27 +72,42 @@ class WorkflowManager:
     is intended to be used in the md_normalizer slot of the RunEngine where it'll add workflows to the 'workflows'
     md element
 
-    it has 4 different types of workflow slots:
-        workflows:
-            once:
-                added to the next run plan if the workflow schema is fulfilled, then discarded
-            greedy:
-                added to all plans as long as the schema has been fulfilled, does nothing if not fulfilled
-            strict:
-                used like greedy but either errors or forces input if schema is not fulfilled so that values that are
-                truly expected to change per run are enforced
+    it has 3 different types of workflow slots:
+        once:
+            added to the next run plan if the workflow schema is fulfilled, then discarded. this is equivalent to a
+            RunEngine call like RE(some_plan(),workflows={...}) but is more convenient for setting up more complex
+            automations.
+        greedy:
+            added to all plans as long as the schema has been fulfilled, does nothing if not fulfilled
+        strict:
+            used like greedy but either errors or forces input if schema is not fulfilled so that values that are
+            truly expected to change per run are enforced
 
     expected runtime syntax:
-    wf_manager = WorkflowManager()
-    RE = RunEngine(..., md_normalizer=wf_manager)
 
+    wf_man = WorkflowManager(force_input=True)
+    RE = RunEngine(md_normalizer=wf_man)
+
+    class NothingPipeline(BaseModel):
+        a: int
+        c: str
+        d: float
+
+
+    @workflow(common=[NothingPipeline])
+    def something(run,a: int,b:float = 2):
+        print(f"its da workflow: {a} {b}")
+
+    wf_man.strict[something] = {'b':7}
+    wf_man.common[NothingPipeline] = {'a':10,'c':'yep','d':10.5}
+
+    # tpx convert depends on an timepix object header in the common, so it wont run here
     tpx_convert = gen_images_for_run.schema(dt=1)
+    wf_man.greedy[gen_images_for_run] = tpx_convert  # or True / {} if all fields have defaults
 
-    wf_manager.greedy[gen_images_for_run] = tpx_convert  # or True / {} if all fields have defaults
 
-    RE(some_plan())
-
-    wf_manager.greedy[gen_images_for_run] = None
+    # and the system then manages all the rest in the background of a RunEngine call
+    RE(bp.scan([system.det5],m1,-1,1,m2,.5,1,5))
     """
 
     def __init__(
@@ -115,10 +136,19 @@ class WorkflowManager:
 
     def __call__(self, md: dict[str, Any]) -> dict[str, Any]:
         workflows: dict[str, Any] = {}
-        common = self.common | dict(self.projector(md))
-        required = self.strict | self.once
+        if 'workflows' in md:
+            print('found workflows defined for run, attempting to include in task graph')
+            match wf := md['workflows']:
+                case list() | set():
+                    for workflow in wf:
+                        self.once[workflow] = True
+                case dict():
+                    for k, v in wf.items():
+                        self.once[k] = v
+
+        common = self.common.data | dict(self.projector(md))
+        required = self.strict.data | self.once.data
         candidates = self.greedy | required
-        self.once.clear()
 
         for name, val in candidates.items():
             wf = self._registry[name]
@@ -136,7 +166,7 @@ class WorkflowManager:
                 for cls in missing_common:
                     common[cls.__name__] = self._prompt_model(cls)
 
-            workflows[name] = val.model_dump()
+            workflows[name] = val.model_dump(mode='json')
 
         while invalid := {
             name for name in workflows if not ({d.__name__ for d in self._registry[name].depends} <= workflows.keys())
@@ -146,5 +176,6 @@ class WorkflowManager:
             for name in invalid:
                 del workflows[name]
 
-        workflows["common"] = {k: (v.model_dump() if v else None) for k, v in common.items()}
+        self.once.clear()
+        workflows["common"] = {k: (v.model_dump(mode='json') if v else None) for k, v in common.items()}
         return md | {"workflows": workflows}

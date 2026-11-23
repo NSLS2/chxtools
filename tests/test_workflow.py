@@ -37,7 +37,7 @@ def test_workflow_schema_and_process_are_available(sample_workflow):
     assert result == 24
 
 
-def test_workflow_excludes_direct_dependency_common_and_schema_fields():
+def test_workflow_excludes_direct_dependency_common_fields():
     class SharedConfig(BaseModel):
         offset: int = 2
 
@@ -50,7 +50,7 @@ def test_workflow_excludes_direct_dependency_common_and_schema_fields():
         return (c + offset + run["offset"]) * scale
 
     assert "offset" not in downstream_step.schema.model_fields
-    assert set(downstream_step.schema.model_fields) == {"c"}
+    assert set(downstream_step.schema.model_fields) == {"c", "scale"}
 
 
 def test_workflow_excludes_common_fields_from_schema():

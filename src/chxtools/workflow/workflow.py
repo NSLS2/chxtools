@@ -70,7 +70,7 @@ class Workflow:
             else:
                 fields[parameter.name] = (annotation, parameter.default)
 
-        model_name = f"{self.func.__name__.capitalize()}Schema"
+        model_name = f"{self.func.__name__}_SCHEMA"
         if not fields:
             return create_model(model_name)
         return create_model(model_name, **fields)
@@ -83,16 +83,20 @@ class Workflow:
         """Forward any fundamental calls to the underlying function itself."""
         return getattr(self.func, name)
 
+    def __deepcopy__(self, memo):
+        """Idempotent behavior as this is a dynamic 'class' object."""
+        return self
+
     def process(
         self,
         run: Any,
-        common_inst: Iterable[BaseModel],
+        common_inst: dict[str, BaseModel],
         schema_inst: BaseModel,
         **kwargs: Any,
     ) -> Any:
         """Run the underlying function using validated schema values and shared config."""
         vals = (
-            {k: v for c in common_inst for k, v in c.model_dump().items()} |
+            {k: v for d, c in common_inst.items() for k, v in c.model_dump().items()} |
             kwargs |
             schema_inst.model_dump() |
             {'run': run, 'bluesky_tiled_run': run})

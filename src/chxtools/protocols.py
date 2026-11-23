@@ -22,17 +22,8 @@ class Versions(BaseModel):
     event_model: str | None = None
 
 
-class BeamPosition(BaseModel):
-    """Dictionary used to describe the beam position of active detectors."""
-
-    beam_center_x: float
-    beam_center_y: float
-    det_x: float
-    det_y: float
-
-
-class BlueskyRun(BaseModel):
-    """Standard metadata expected in a CHX bluesky run."""
+class NSLS2MetaData(BaseModel):
+    """NSLS2-specific metadata for a CHX data session."""
 
     beamline_id: str
     owner: str
@@ -43,10 +34,12 @@ class BlueskyRun(BaseModel):
     user_group: list[str]
     proposal: Proposal
     tiled_access_tags: list[str]
+    auto_pipeline: str | None = None
 
-    time: float
-    start_datetime: str
-    uid: str
+
+class RunMetaData(BaseModel):
+    """Standard metadata expected in a Runengine run."""
+
     scan_id: int
     plan_name: str
     plan_type: str
@@ -54,7 +47,23 @@ class BlueskyRun(BaseModel):
     detectors: list[str] | None = None
     motors: list[str] | None = None
     versions: Versions | None = None
-    auto_pipeline: str | None = None
+
+
+class BlueskyRun(NSLS2MetaData, RunMetaData):
+    """Unified metadata at the end of a run."""
+
+    time: float
+    start_datetime: str
+    uid: str
+
+
+class BeamPosition(BaseModel):
+    """Dictionary used to describe the beam position of active detectors."""
+
+    beam_center_x: float
+    beam_center_y: float
+    det_x: float
+    det_y: float
 
 
 class XPCS_WAXS_2026(BaseModel):  # noqa: N801
