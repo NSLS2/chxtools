@@ -97,8 +97,8 @@ class Workflow:
         """Run the underlying function using validated schema values and shared config."""
         vals = (
             {k: v for d, c in common_inst.items() for k, v in c.model_dump().items()} |
-            kwargs |
             schema_inst.model_dump() |
+            kwargs |
             {'run': run, 'bluesky_tiled_run': run})
         signature = inspect.signature(self.func)
         d_params = {k: v for k, v in vals.items() if k in signature.parameters}

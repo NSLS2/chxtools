@@ -23,16 +23,17 @@ WorkflowKey: TypeAlias = Workflow | type[BaseModel] | BaseModel | str
 class _WorkflowSlot(UserDict[str, BaseModel]):
     """Multi-modal dictionary normalizing workflow/model keys to names and validating payloads."""
 
-    def __init__(self, registry: dict[str, Any]) -> None:
+    def __init__(self, registry: dict[str, Any] | None = None) -> None:
         super().__init__()
         self._registry = registry
 
     def _key(self, key: WorkflowKey) -> str:
         if isinstance(key, str):
             return key
-        if isinstance(key, BaseModel):
-            return key.__name__.removesuffix("_SCHEMA")
-        self._registry[key.__name__] = key
+        elif isinstance(key, BaseModel):
+            return type(key).__name__.removesuffix("_SCHEMA")
+        elif self._registry is not None:
+            self._registry[key.__name__] = key
         return key.__name__
 
     def __getitem__(self, key: WorkflowKey) -> BaseModel:
@@ -41,9 +42,12 @@ class _WorkflowSlot(UserDict[str, BaseModel]):
     def __setitem__(self, key: Workflow | type[BaseModel] | BaseModel, value: Any) -> None:  # type: ignore[override]
         if isinstance(key, str):
             raise KeyError("for validation purposes workflow registration using bare strings is prohibited")
+        if isinstance(key, BaseModel):
+            if self._registry:
+                raise KeyError("This slot expects workflow items to generate a graph")
+            value = key if isinstance(key, BaseModel) else value
 
         name = self._key(key)
-        value = key if isinstance(key, BaseModel) else value
         schema = key.schema if isinstance(key, Workflow) else key
         match value:
             case None | False:
@@ -72,7 +76,10 @@ class WorkflowManager:
     is intended to be used in the md_normalizer slot of the RunEngine where it'll add workflows to the 'workflows'
     md element
 
-    it has 3 different types of workflow slots:
+    it has 4 different types of workflow slots:
+        common:
+            pydantic models which are not explicitly workflows which provide information which may be shared
+            among workflows
         once:
             added to the next run plan if the workflow schema is fulfilled, then discarded. this is equivalent to a
             RunEngine call like RE(some_plan(),workflows={...}) but is more convenient for setting up more complex
@@ -84,14 +91,14 @@ class WorkflowManager:
             truly expected to change per run are enforced
 
     expected runtime syntax:
-
+    ------------------------
     wf_man = WorkflowManager(force_input=True)
     RE = RunEngine(md_normalizer=wf_man)
 
     class NothingPipeline(BaseModel):
         a: int
         c: str
-        d: float
+        d: float{}
 
 
     @workflow(common=[NothingPipeline])
@@ -116,11 +123,10 @@ class WorkflowManager:
         force_input: bool = False,
     ) -> None:
         self._registry: dict[str, Workflow] = {}
-        self._common_registry: dict[str, type[BaseModel]] = {}
         self.once = _WorkflowSlot(self._registry)
         self.greedy = _WorkflowSlot(self._registry)
         self.strict = _WorkflowSlot(self._registry)
-        self.common = _WorkflowSlot(self._common_registry)
+        self.common = _WorkflowSlot()
         self.force_input = force_input
         # projector takes raw run md and synthesizes shared models for the common slot
         self.projector = projector if projector is not None else MDProjector()
@@ -148,7 +154,7 @@ class WorkflowManager:
 
         common = self.common.data | dict(self.projector(md))
         required = self.strict.data | self.once.data
-        candidates = self.greedy | required
+        candidates = self.greedy.data | required
 
         for name, val in candidates.items():
             wf = self._registry[name]

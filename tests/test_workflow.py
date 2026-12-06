@@ -25,13 +25,13 @@ def test_workflow_preserves_calling_behavior(sample_workflow):
 
 def test_workflow_schema_and_process_are_available(sample_workflow):
     schema = sample_workflow.schema
-    assert schema.__name__.endswith("Schema")
+    assert schema.__name__.endswith("_SCHEMA")
     validated = schema.model_validate({"a": 3, "b": 4, "scale": 2.0})
     assert validated.model_dump() == {"a": 3, "b": 4, "scale": 2.0}
 
     result = sample_workflow.process(
         {"offset": 5},
-        {"offset": 1},
+        {SharedConfig.__name__: {"offset": 1}},
         {"a": 3, "b": 4, "scale": 2.0},
     )
     assert result == 24
