@@ -12,7 +12,7 @@ _proposal_root_dir: Path = Path("/nsls2/data/chx/proposals")
 
 def load_from_scan(run, processed_override="Compressed_Data") -> list[dd.DataFrame]:
     """
-    Does some fuzzy search to find the processed parquet files associated with the current tiled run container.
+    Fuzzy search to find the processed parquet files with the current tiled run container.
 
     Parameters
     ----------
