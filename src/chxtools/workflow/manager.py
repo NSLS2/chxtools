@@ -6,6 +6,37 @@ Provides ``WorkflowManager`` for managing per-run workflow configurations across
 ``once``, ``greedy``, ``strict``, and shared ``common`` slots, resolving shared models
 and workflow dependencies before attaching serialized payloads to ``md["workflows"]``.
 
+expected runtime syntax:
+------------------------
+wf_man = WorkflowManager(force_input=True)
+RE = RunEngine(md_normalizer=wf_man)
+
+class NothingPipeline(BaseModel):
+    a: int
+    c: str
+    d: float
+
+@workflow(common=[NothingPipeline])
+def something(run, a: int, b: float = 2):
+    print(f"its da workflow: {a} {b}")
+
+wf_man.strict[something] = {"b": 7}
+wf_man.common[NothingPipeline] = {"a": 10, "c": "yep", "d": 10.5}
+
+# Tie MetadataProjector subscriptions into common so greedy workflows run automatically
+# only when matching detectors or pass-through metadata schemas are present:
+wf_man.projector += XPCS
+wf_man.projector.detectors["timepix"].subscriber = lambda: TimepixHeader(
+    binning=tpx_dev.binning.get()
+)
+
+# gen_images_for_run depends on TimepixHeader in common: skipped below for det5,
+# automatically synthesized and injected whenever "timepix" is in the detector list
+wf_man.greedy[gen_images_for_run] = gen_images_for_run.schema(dt=1)  # or True / {}
+
+# and the system then manages all the rest in the background of a RunEngine call
+RE(bp.scan([system.det5], m1, -1, 1, m2, 0.5, 1, 5))
+RE(bp.count([timepix]))
 """
 
 from collections import UserDict
@@ -14,7 +45,7 @@ from typing import Any, TypeAlias
 
 from pydantic import BaseModel
 
-from .projection import MDProjector
+from .projection import MetadataProjector
 from .workflow import Workflow
 
 WorkflowKey: TypeAlias = Workflow | type[BaseModel] | BaseModel | str
@@ -89,37 +120,11 @@ class WorkflowManager:
         strict:
             used like greedy but either errors or forces input if schema is not fulfilled so that values that are
             truly expected to change per run are enforced
-
-    expected runtime syntax:
-    ------------------------
-    wf_man = WorkflowManager(force_input=True)
-    RE = RunEngine(md_normalizer=wf_man)
-
-    class NothingPipeline(BaseModel):
-        a: int
-        c: str
-        d: float{}
-
-
-    @workflow(common=[NothingPipeline])
-    def something(run,a: int,b:float = 2):
-        print(f"its da workflow: {a} {b}")
-
-    wf_man.strict[something] = {'b':7}
-    wf_man.common[NothingPipeline] = {'a':10,'c':'yep','d':10.5}
-
-    # tpx convert depends on an timepix object header in the common, so it wont run here
-    tpx_convert = gen_images_for_run.schema(dt=1)
-    wf_man.greedy[gen_images_for_run] = tpx_convert  # or True / {} if all fields have defaults
-
-
-    # and the system then manages all the rest in the background of a RunEngine call
-    RE(bp.scan([system.det5],m1,-1,1,m2,.5,1,5))
     """
 
     def __init__(
         self,
-        projector: Callable[[Mapping[str, Any]], Mapping[str, BaseModel | None]] | None = None,
+        projector: MetadataProjector | Callable[[Mapping[str, Any]], Mapping[str, BaseModel | None]] | None = None,
         force_input: bool = False,
     ) -> None:
         self._registry: dict[str, Workflow] = {}
@@ -129,7 +134,7 @@ class WorkflowManager:
         self.common = _WorkflowSlot()
         self.force_input = force_input
         # projector takes raw run md and synthesizes shared models for the common slot
-        self.projector = projector if projector is not None else MDProjector()
+        self.projector = projector if projector is not None else MetadataProjector()
 
     def _prompt_model(self, model_cls: type[BaseModel]) -> BaseModel:
         return model_cls.model_validate(
