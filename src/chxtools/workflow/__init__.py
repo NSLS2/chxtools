@@ -6,11 +6,11 @@ Including behavior for:
 - RE based triggering mechanisms.
 """
 from .manager import WorkflowManager
-from .projection import MDProjector
+from .projection import MetadataProjector
 from .workflow import workflow
 
 __all__ = [
-    "MDProjector",
+    "MetadataProjector",
     "WorkflowManager",
     "workflow",
 ]
