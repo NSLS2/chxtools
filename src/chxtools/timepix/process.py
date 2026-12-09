@@ -1,83 +1,61 @@
-"""Helpful loader functions for timepix data."""
-
+"""Helpful (workflowed) processing functions for timepix data."""
+import json
 from pathlib import Path
 
 import dask.dataframe as dd
 import numpy as np
-from pydantic import BaseModel
+import tpx3awkward as tpx3
 from scipy.sparse import coo_array as sparse
 from tifffile import imwrite  # pyright: ignore[reportMissingImports]
 
-from .workflow import workflow
-
-_proposal_root_dir: Path = Path("/nsls2/data/chx/proposals")
-
-
-class TimepixImage(BaseModel):
-    dt: float
-    prefix: str | None = None
-    output_path: str | Path | None = None
-    processed_override: str = "Compressed_Data"
+from ..workflow import workflow
+from .load import _guard_run_timepix, proposal_path, load_from_scan
 
 
-def load_from_scan(run, processed_override="Compressed_Data") -> list[dd.DataFrame]:
+@workflow
+def convert_tpx3(
+    run,
+    processed_folder="Compressed_Data",
+    config: tpx3.Tpx3Config | Path | str | None = None,
+    convert_parallel: bool = True
+):
     """
-    Fuzzy search to find the processed parquet files with the current tiled run container.
+    Top level postwise method to convert files for a run.
+
+    Intended as run utility for when files did not automatically get converted. Conversion
+    is local so make sure python is run on a file system holding the files and the host is powerful.
+    (or you will have a very long tea break)
 
     Parameters
     ----------
-    - run: Tiled Bluesky Run Container
+    run:
+        Tiled Bluesky run container containing the Timepix data stream.
+    processed_folder: str, optional
+        Subdirectory name to deposit processed Timepix parquet files.
+    config: tpx3.Tpx3Config | Path | str | None = None
+        config object or path for tpx3awkward's conversion parameters
+    convert_parallel: bool = True
+        flag for if tpx3awkward can convert files in parallel. Useful for edge sytems which are
+        process or memory constrained.
     """
-    if "primary" not in run:
-        raise ValueError("primary data stream not present")
+    timepixes = _guard_run_timepix(run)
+    proposal = proposal_path(run)
 
-    start = run.start
-    cycle = start["cycle"]
-    proposal = start["proposal"]["proposal_id"]
+    if isinstance(config, (Path, str)):
+        with open(config) as f:
+            cfg_dict = json.load(f)
+        config = tpx3.Tpx3Config.model_validate_json(cfg_dict)
 
-    if not any("timepix" in det for det in run.start["detectors"]):
-        raise ValueError("the timepix detector was not listed in this run")
-    device = next(det for det in start["detectors"] if "timepix" in det)
+    for device, source in timepixes.items():
+        target = proposal / processed_folder / device / run.start['scan_id']
+        data = run[source].read()
+        if not isinstance(data, np.ndarray):  # pyright: ignore[reportAttributeAccessIssue]
+            data = data.compute()
 
-    proposal_path = _proposal_root_dir / cycle / f"pass-{proposal!s}"
-    narrow = proposal_path / processed_override / device
-    if not narrow.exists():
-        narrow = proposal_path / "assets" / device
-
-    data = run["primary/data"]
-    for channel_name in data:
-        tpx = any(alias in channel_name for alias in ("timepix", "tpx", "timpix"))
-        file = "file" in channel_name
-        if tpx and file:
-            # yeah this is most likely the correct file stream
-            dataset = data[channel_name].read()
-            if not isinstance(dataset, np.ndarray):
-                dataset = dataset.compute()
-            return [
-                dd.read_parquet(find_from_source(fileset[0], proposal_path, processed_override)) for fileset in dataset
-            ]
-    return []
-
-
-def find_from_source(source: Path | str, base: Path | None = None, processed_loc: str = "Compressed_Data"):
-    """Given the source file and a lowest directory to search in, looks for the associated processed files."""
-    source = Path(source)
-    hash = source.stem.split("-")[0]
-    if not base:
-        base_ind = source.parts.index("assets")
-        base = Path(*hash[:base_ind])
-    narrow = base / processed_loc
-    schema = f"{hash}*_cent.parquet"
-
-    flist = list(narrow.rglob(schema))  # first guess
-    if not any(flist):
-        flist = list(base.rglob(schema))
-        if not any(flist):
-            raise FileNotFoundError("files not found in even base directory, perhaps files are routed elsewhere")
-        print(f"found files of prototype {base / schema}")
-    else:
-        print(f"found files of prototype {narrow / schema}")
-    return flist
+        if convert_parallel:
+            tpx3.convert_tpx3_files_parallel(data.flat, output_dir=target, config=config)
+        else:
+            tpx3.convert_tpx3_files(data.flat, output_dir=target, config=config)
 
 
 def gen_images_from_dataset(
@@ -158,13 +136,13 @@ def gen_images_from_dataset(
     print("done")
 
 
-@workflow(common=[TimepixImage])
+@workflow()
 def gen_timepix_images(
     run,
     dt: float,
     prefix: str | None = None,
+    processed_folder: str = "Compressed_Data",
     output_path: str | Path | None = None,
-    processed_override: str = "Compressed_Data",
 ):
     """Generate TIFF or parquet image stacks for a Bluesky run's Timepix data.
 
@@ -178,23 +156,20 @@ def gen_timepix_images(
     prefix: str | None, optional
         Prefix used when writing output image files. If omitted, files are named
         using an automatic ``autorun_*`` sequence.
-    output_path: str | Path | None, optional
-        Directory to write generated images into. Defaults to the proposal's
-        processed-data location for the current scan.
-    processed_override: str, optional
+    processed_folder: str, optional
         Subdirectory name to search for processed Timepix parquet files.
+    output_path: str | Path | None, optional
+        Directory to write generated images into. defaults to the processed folder.
     """
-    start = run.start
-    cycle: str = start["cycle"]
-    proposal: str = start["proposal"]["proposal_id"]
-    sid: int = start["scan_id"]
+    datastores = load_from_scan(run, processed_folder=processed_folder)
 
-    datasets = load_from_scan(run, processed_override=processed_override)
-    if output_path is None:
-        output_path = _proposal_root_dir / cycle / f"pass-{proposal!s}" / processed_override / str(sid)
-    output_path = Path(output_path)
+    for device, datasets in datastores.items():
+        if output_path is None:
+            path = proposal_path(run) / processed_folder / device / run.start["scan_id"] / "images"
+        else:
+            path = Path(output_path)
 
-    for i, dataset in enumerate(datasets):
-        if not prefix:
-            prefix = f"autorun_{i}"
-        gen_images_from_dataset(dataset, dt, output_path=output_path, prefix=prefix)
+        for i, dataset in enumerate(datasets):
+            if not prefix:
+                prefix = f"autorun_{i}"
+            gen_images_from_dataset(dataset, dt, output_path=path, prefix=prefix)

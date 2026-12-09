@@ -46,6 +46,7 @@ dependencies = [
   "scikit-beam",
   "scikit-image",
   "scipy",
+  "tpx3awkward @ git+https://github.com/NSLS2/tpx3awkward.git",
   "pims"
 ]
 
