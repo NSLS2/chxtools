@@ -116,7 +116,7 @@ class WorkflowManager:
             RunEngine call like RE(some_plan(),workflows={...}) but is more convenient for setting up more complex
             automations.
         greedy:
-            added to all plans as long as the schema has been fulfilled, does nothing if not fulfilled
+            added to all plans as long as the dependencies have been fulfilled, does nothing if not
         strict:
             used like greedy but either errors or forces input if schema is not fulfilled so that values that are
             truly expected to change per run are enforced
@@ -128,6 +128,7 @@ class WorkflowManager:
         force_input: bool = False,
     ) -> None:
         self._registry: dict[str, Workflow] = {}
+        self._backcompat: dict[str, BaseModel | dict[str, Any]] = {}  # hidden back compat so old syntax still has qol.
         self.once = _WorkflowSlot(self._registry)
         self.greedy = _WorkflowSlot(self._registry)
         self.strict = _WorkflowSlot(self._registry)
@@ -146,6 +147,9 @@ class WorkflowManager:
         )
 
     def __call__(self, md: dict[str, Any]) -> dict[str, Any]:
+        for scheme in self._backcompat.values():  # allows oneliner add and drop of legacy models
+            md |= scheme.model_dump() if isinstance(scheme, BaseModel) else dict(scheme)
+
         workflows: dict[str, Any] = {}
         if 'workflows' in md:
             print('found workflows defined for run, attempting to include in task graph')
