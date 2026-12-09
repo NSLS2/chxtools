@@ -4,10 +4,20 @@ from pathlib import Path
 
 import dask.dataframe as dd
 import numpy as np
+from pydantic import BaseModel
 from scipy.sparse import coo_array as sparse
 from tifffile import imwrite  # pyright: ignore[reportMissingImports]
 
+from .workflow import workflow
+
 _proposal_root_dir: Path = Path("/nsls2/data/chx/proposals")
+
+
+class TimepixImage(BaseModel):
+    dt: float
+    prefix: str | None = None
+    output_path: str | Path | None = None
+    processed_override: str = "Compressed_Data"
 
 
 def load_from_scan(run, processed_override="Compressed_Data") -> list[dd.DataFrame]:
@@ -148,7 +158,8 @@ def gen_images_from_dataset(
     print("done")
 
 
-def gen_images_for_run(
+@workflow(common=[TimepixImage])
+def gen_timepix_images(
     run,
     dt: float,
     prefix: str | None = None,
