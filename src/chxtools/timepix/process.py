@@ -16,7 +16,7 @@ from .load import _guard_run_timepix, load_from_scan, proposal_path
 def convert_tpx3(
     run,
     config: tpx3.Tpx3Config | Path | str | None = None,
-    processed_folder="Compressed_Data",
+    processed_folder: str = "Compressed_Data",
     convert_parallel: bool = True
 ):
     """
