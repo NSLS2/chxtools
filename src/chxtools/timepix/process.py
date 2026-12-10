@@ -42,8 +42,8 @@ def convert_tpx3(
     proposal = proposal_path(run)
 
     if isinstance(config, (Path, str)):
-        with open(config) as f:
-            cfg_dict = json.load(f)
+        config = Path(config)
+        cfg_dict = config.read_text(encoding="utf-8")
         config = tpx3.Tpx3Config.model_validate_json(cfg_dict)
 
     for device, source in timepixes.items():
