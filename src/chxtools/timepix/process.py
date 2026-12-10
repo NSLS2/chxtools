@@ -51,7 +51,7 @@ def convert_tpx3(
         data = run[source].read()
         if not isinstance(data, np.ndarray):  # pyright: ignore[reportAttributeAccessIssue]
             data = data.compute()
-
+        print(data.flat)
         if convert_parallel:
             tpx3.convert_tpx3_files_parallel(data.flat, output_dir=target, config=config)
         else:
