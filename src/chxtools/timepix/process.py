@@ -52,10 +52,7 @@ def convert_tpx3(
             files = files.compute()
         files = [file.removeprefix("file:") for file in files.flat]
 
-        k = list(filter(lambda x: Path(x).exists(), files))  # poss. future filter for when runs were cut/aborted
-        print(Path.cwd())
-        print(files)
-        print(k)
+        # k = list(filter(lambda x: Path(x).exists(), files))  # poss. future filter for when runs were cut/aborted
         if convert_parallel:
             tpx3.convert_tpx3_files_parallel(files, output_dir=target, config=config)
         else:
