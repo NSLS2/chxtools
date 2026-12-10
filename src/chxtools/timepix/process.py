@@ -50,12 +50,12 @@ def convert_tpx3(
         target = proposal / processed_folder / device / str(run.start['scan_id'])
         data = run[source].read()
         if not isinstance(data, np.ndarray):  # pyright: ignore[reportAttributeAccessIssue]
-            data = data.compute()
-        print(data.flat)
+            data = data.compute().flatten()
+        print(data)
         if convert_parallel:
-            tpx3.convert_tpx3_files_parallel(data.flat, output_dir=target, config=config)
+            tpx3.convert_tpx3_files_parallel(data, output_dir=target, config=config)
         else:
-            tpx3.convert_tpx3_files(data.flat, output_dir=target, config=config)
+            tpx3.convert_tpx3_files(data, output_dir=target, config=config)
 
 
 def images_from_dataset(
