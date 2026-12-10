@@ -52,7 +52,9 @@ def convert_tpx3(
         if not isinstance(files, np.ndarray):  # pyright: ignore[reportAttributeAccessIssue]
             files = files.compute()
 
-        # files = list(filter(lambda x: Path(x).exists(), files))  # poss. future filter for when runs were cut/aborted
+        k = list(filter(lambda x: Path(x).exists(), files))  # poss. future filter for when runs were cut/aborted
+        print(files)
+        print(k)
         if convert_parallel:
             tpx3.convert_tpx3_files_parallel(files, output_dir=target, config=config)
         else:
