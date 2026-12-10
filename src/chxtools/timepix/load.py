@@ -6,6 +6,7 @@ import dask.dataframe as dd
 import numpy as np
 
 _proposal_root_dir: Path = Path("/nsls2/data/chx/proposals")
+_processed_folder: str = "Compressed_Data"
 
 
 def proposal_path(run) -> Path:
@@ -40,7 +41,7 @@ def _guard_run_timepix(run) -> dict[str, str]:
     return refs
 
 
-def load_from_scan(run, processed_folder="Compressed_Data") -> dict[str, list[dd.DataFrame]]:
+def load_from_scan(run, processed_folder=_processed_folder) -> dict[str, list[dd.DataFrame]]:
     """
     Fuzzy search to find the processed parquet files with the current tiled run container.
 
@@ -78,7 +79,7 @@ def load_from_scan(run, processed_folder="Compressed_Data") -> dict[str, list[dd
     return datasets
 
 
-def find_from_source(source: Path | str, base: Path | None = None, processed_folder: str = "Compressed_Data"):
+def find_from_source(source: Path | str, base: Path | None = None, processed_folder: str = _processed_folder):
     """
     Given the source file and a lowest directory to search in, looks for the associated processed files.
 

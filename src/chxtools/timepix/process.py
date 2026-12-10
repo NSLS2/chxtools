@@ -8,14 +8,14 @@ from scipy.sparse import coo_array as sparse
 from tifffile import imwrite  # pyright: ignore[reportMissingImports]
 
 from ..workflow import workflow
-from .load import _guard_run_timepix, load_from_scan, proposal_path
+from .load import _guard_run_timepix, _processed_folder, load_from_scan, proposal_path
 
 
 @workflow
 def convert_tpx3(
     run,
     config: tpx3.Tpx3Config | Path | str | None = None,
-    processed_folder: str = "Compressed_Data",
+    processed_folder: str = _processed_folder,
     convert_parallel: bool = True
 ):
     """
@@ -142,7 +142,7 @@ def images_from_run(
     run,
     dt: float,
     prefix: str | None = None,
-    processed_folder: str = "Compressed_Data",
+    processed_folder: str = _processed_folder,
     output_path: str | Path | None = None,
 ):
     """Generate TIFF or parquet image stacks for a Bluesky run's Timepix data.
