@@ -47,7 +47,7 @@ def convert_tpx3(
         config = tpx3.Tpx3Config.model_validate_json(cfg_dict)
 
     for device, source in timepixes.items():
-        target = proposal / processed_folder / device / run.start['scan_id']
+        target = proposal / processed_folder / device / str(run.start['scan_id'])
         data = run[source].read()
         if not isinstance(data, np.ndarray):  # pyright: ignore[reportAttributeAccessIssue]
             data = data.compute()
@@ -165,7 +165,7 @@ def images_from_run(
 
     for device, datasets in datastores.items():
         if output_path is None:
-            path = proposal_path(run) / processed_folder / device / run.start["scan_id"] / "images"
+            path = proposal_path(run) / processed_folder / device / str(run.start["scan_id"]) / "images"
         else:
             path = Path(output_path)
 
