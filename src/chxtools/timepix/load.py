@@ -25,10 +25,11 @@ def _guard_run_timepix(run) -> dict[str, str]:
     start = run.start
     data = run["primary/data"]
 
-    if not any("timepix" in det for det in run.start["detectors"]):
-        raise ValueError("the timepix detector was not listed in this run")
+    kws = ['tpx', 'timepix']
+    dets = [det for det in start["detectors"] if any(kw in det for kw in kws)]
 
-    dets = [det for det in start["detectors"] if "timepix" in det]
+    if not any(dets):
+        raise ValueError("the timepix detector was not listed in this run")
 
     refs = {}
     for channel_name in data:
