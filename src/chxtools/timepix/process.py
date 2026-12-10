@@ -54,6 +54,7 @@ def convert_tpx3(
         files = files.flatten()
 
         k = list(filter(lambda x: Path(x).exists(), files))  # poss. future filter for when runs were cut/aborted
+        print(Path.cwd())
         print(files)
         print(k)
         if convert_parallel:
