@@ -50,7 +50,7 @@ def convert_tpx3(
         files = run[source].read()
         if not isinstance(files, np.ndarray):  # pyright: ignore[reportAttributeAccessIssue]
             files = files.compute()
-        files = [file.removeprefix("file:") for file in files]
+        files = [file.removeprefix("file:") for file in files.flat]
 
         k = list(filter(lambda x: Path(x).exists(), files))  # poss. future filter for when runs were cut/aborted
         print(Path.cwd())
