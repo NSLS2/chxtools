@@ -9,7 +9,7 @@ from scipy.sparse import coo_array as sparse
 from tifffile import imwrite  # pyright: ignore[reportMissingImports]
 
 from ..workflow import workflow
-from .load import _guard_run_timepix, proposal_path, load_from_scan
+from .load import _guard_run_timepix, load_from_scan, proposal_path
 
 
 @workflow
@@ -58,7 +58,7 @@ def convert_tpx3(
             tpx3.convert_tpx3_files(data.flat, output_dir=target, config=config)
 
 
-def gen_images_from_dataset(
+def images_from_dataset(
     dataset: dd.DataFrame,
     dt: float,
     output_path: str | Path,
@@ -137,7 +137,7 @@ def gen_images_from_dataset(
 
 
 @workflow()
-def gen_timepix_images(
+def images_from_run(
     run,
     dt: float,
     prefix: str | None = None,
@@ -172,4 +172,4 @@ def gen_timepix_images(
         for i, dataset in enumerate(datasets):
             if not prefix:
                 prefix = f"autorun_{i}"
-            gen_images_from_dataset(dataset, dt, output_path=path, prefix=prefix)
+            images_from_dataset(dataset, dt, output_path=path, prefix=prefix)
