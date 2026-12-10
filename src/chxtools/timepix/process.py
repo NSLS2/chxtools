@@ -48,14 +48,15 @@ def convert_tpx3(
 
     for device, source in timepixes.items():
         target = proposal / processed_folder / device / str(run.start['scan_id'])
-        data = run[source].read()
-        if not isinstance(data, np.ndarray):  # pyright: ignore[reportAttributeAccessIssue]
-            data = data.compute().flatten()
-        print(data)
+        files = run[source].read()
+        if not isinstance(files, np.ndarray):  # pyright: ignore[reportAttributeAccessIssue]
+            files = files.compute()
+
+        # files = list(filter(lambda x: Path(x).exists(), files))  # poss. future filter for when runs were cut/aborted
         if convert_parallel:
-            tpx3.convert_tpx3_files_parallel(data, output_dir=target, config=config)
+            tpx3.convert_tpx3_files_parallel(files, output_dir=target, config=config)
         else:
-            tpx3.convert_tpx3_files(data, output_dir=target, config=config)
+            tpx3.convert_tpx3_files(files, output_dir=target, config=config)
 
 
 def images_from_dataset(
