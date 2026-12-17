@@ -25,6 +25,8 @@ from typing import Any
 
 from pydantic import BaseModel, create_model
 
+from ._registry import _register
+
 
 class Workflow:
     """Callable wrapper returned by the workflow decorator."""
@@ -116,7 +118,9 @@ def workflow(
     """
 
     def decorator(target: Callable[..., Any]) -> Workflow:
-        return Workflow(target, common=common, depends=depends)
+        wf = Workflow(target, common=common, depends=depends)
+        _register(target.__name__, wf)
+        return wf
 
     if func is None:
         return decorator
