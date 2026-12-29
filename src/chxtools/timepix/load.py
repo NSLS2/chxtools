@@ -93,7 +93,9 @@ def find_from_source(source: Path | str, base: Path | None = None, processed_fol
     processed_folder: str = "Compressed_Data"
         A best guess name of which folder in the base dir the data is in.
     """
-    source = Path(source)
+    if isinstance(source,str):
+        source = Path(source.removeprefix("file:"))
+
     hash = source.stem.split("-")[0]
     if not base:
         chain = source.parts
