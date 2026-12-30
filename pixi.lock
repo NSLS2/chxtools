@@ -108,7 +108,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/virtualenv-21.19.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/zipp-4.1.2-pyh5ded981_0.conda
       - pypi: ./
-      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?branch=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
+      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?rev=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
       - pypi: https://files.pythonhosted.org/packages/00/72/1dc6b7069adedc86620bd55f00a13d2c45681f61a6a1f8a3426d7ce2f0c5/import_linter-2.18-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/05/34/796475cef46aab6d8090366a4a1518d3c4c4c468eeb1623c080198499603/prometheus_client-0.27.0-py3-none-any.whl
@@ -406,7 +406,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/uv-0.13.17-hee19280_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/zstd-1.6.0-h7710f1d_0.conda
       - pypi: ./
-      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?branch=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
+      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?rev=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
       - pypi: https://files.pythonhosted.org/packages/00/72/1dc6b7069adedc86620bd55f00a13d2c45681f61a6a1f8a3426d7ce2f0c5/import_linter-2.18-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/05/34/796475cef46aab6d8090366a4a1518d3c4c4c468eeb1623c080198499603/prometheus_client-0.27.0-py3-none-any.whl
@@ -707,7 +707,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/uv-0.14.0-h4a07e35_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
       - pypi: ./
-      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?branch=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
+      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?rev=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
       - pypi: https://files.pythonhosted.org/packages/00/72/1dc6b7069adedc86620bd55f00a13d2c45681f61a6a1f8a3426d7ce2f0c5/import_linter-2.18-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/2f/79e0e9b471293320a79805a6dd77199ceaf8d73789dce35af5959b2db778/adbc_driver_postgresql-1.13.0-py3-none-macosx_11_0_arm64.whl
@@ -1031,7 +1031,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/virtualenv-21.19.0-pyh5ded981_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/zipp-4.1.2-pyh5ded981_0.conda
       - pypi: ./
-      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?branch=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
+      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?rev=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
       - pypi: https://files.pythonhosted.org/packages/00/72/1dc6b7069adedc86620bd55f00a13d2c45681f61a6a1f8a3426d7ce2f0c5/import_linter-2.18-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/54/6f679c435d28e0a568d8e8a7c0a93a09010818634c3c3907fc98d8983770/roman_numerals-4.1.0-py3-none-any.whl
@@ -1354,7 +1354,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-64/uv-0.13.17-hee19280_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/zstd-1.6.0-h7710f1d_0.conda
       - pypi: ./
-      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?branch=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
+      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?rev=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
       - pypi: https://files.pythonhosted.org/packages/00/72/1dc6b7069adedc86620bd55f00a13d2c45681f61a6a1f8a3426d7ce2f0c5/import_linter-2.18-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/54/6f679c435d28e0a568d8e8a7c0a93a09010818634c3c3907fc98d8983770/roman_numerals-4.1.0-py3-none-any.whl
@@ -1680,7 +1680,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/uv-0.14.0-h4a07e35_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
       - pypi: ./
-      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?branch=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
+      - pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?rev=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
       - pypi: https://files.pythonhosted.org/packages/00/72/1dc6b7069adedc86620bd55f00a13d2c45681f61a6a1f8a3426d7ce2f0c5/import_linter-2.18-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/00/b7/e3bf5133d697a08128598c8d0abc5e16377b51465a33756de24fa7dee953/aiosqlite-0.22.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/2f/79e0e9b471293320a79805a6dd77199ceaf8d73789dce35af5959b2db778/adbc_driver_postgresql-1.13.0-py3-none-macosx_11_0_arm64.whl
@@ -3685,10 +3685,10 @@ packages:
   - scikit-image
   - scipy
   - tiled[client]
-  - tpx3awkward
+  - tpx3awkward @ git+https://github.com/MTakahashi-KWH/tpx3awkward.git@tree_cluster
   - ipython ; extra == 'terminal'
   requires_python: '>=3.11,<3.14'
-- pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?branch=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
+- pypi: git+https://github.com/MTakahashi-KWH/tpx3awkward.git?rev=tree_cluster#693a7b06155dbfd8096697c61ddbb7d3eb3a7ea7
   name: tpx3awkward
   version: 0.1.dev125+g693a7b061
   requires_dist:
