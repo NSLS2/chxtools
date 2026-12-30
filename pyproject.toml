@@ -46,7 +46,7 @@ dependencies = [
   "scikit-beam",
   "scikit-image",
   "scipy",
-  "tpx3awkward @ git+https://github.com/NSLS2/tpx3awkward.git",
+  "tpx3awkward",
   "pims"
 ]
 
@@ -96,7 +96,7 @@ hatch = ">=1.7.0"
 
 [tool.pixi.pypi-dependencies]
 chxtools = { path = ".", editable = true }
-tpx3awkward = {git= "https://github.com/NSLS2/tpx3awkward.git", branch = "tree_cluster"}
+tpx3awkward = {git= "https://github.com/MTakahashi-KWH/tpx3awkward.git", branch = "tree_cluster"}
 
 
 [tool.pixi.feature.dev.tasks]
